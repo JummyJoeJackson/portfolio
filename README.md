@@ -23,6 +23,7 @@ npm run lint
 | Colours, light or dark | [`app/globals.css`](app/globals.css) → `:root` and `.dark` |
 | Globe colours | [`data/site.ts`](data/site.ts) → `globeThemes` |
 | The resume PDF | `public/resume.pdf`, replace the file |
+| Project demos | `public/demos/`, see [Project demos](#project-demos) |
 | Trip photos | `public/places/`, replace the files |
 | Favicon | [`app/icon.svg`](app/icon.svg) |
 | Link preview card | [`app/opengraph-image.tsx`](app/opengraph-image.tsx) |
@@ -54,7 +55,7 @@ The pins on the globe. Each needs an `id` (lowercase, letters, numbers and hyphe
 
 Leave `imageAlt` unset for an ordinary trip photo. The card already names the place beside it, so an empty alt is correct and stops a screen reader saying the same thing twice. Set it only when the photo shows something the name and note do not.
 
-The four files currently in `public/places/` are generated neutral grey stand-ins, not real photographs. Overwrite them and the entries pick the new ones up. If your photos are `.jpg`, update the four `image:` extensions.
+The places also fill the passport on the home page. Ones a visitor has opened are stamped and the rest are greyed out, remembered in their own browser under `passport-stamps` (see [`lib/visited.ts`](lib/visited.ts)).
 
 ### `data/experience.ts` and `data/projects.ts`
 
@@ -66,9 +67,26 @@ Both render as boarding passes. Fields map onto the ticket like this:
 | Under it | `role` | `summary` |
 | FROM / TO | `start` / `end` | `start` / `end` |
 | LOCATION | `location` | `location` |
-| Rest of the card | `bullets` | `tags`, `github`, `demo` |
+| Rest of the card | `bullets` | `tags`, `github` |
 
-On Projects, `start`, `end` and `location` are optional: leave them out and that row simply does not render. On Experience they are required.
+On Projects, `start`, `end` and `location` are optional. Leave out `end` for something done in a single month and the ticket shows one date instead of FROM and TO; leave out `start` and the whole row goes. On Experience they are required.
+
+### Project demos
+
+Each project names a file in `public/demos/`, and the button on its ticket stub opens it in the gate screen:
+
+| Project | File |
+| --- | --- |
+| Fraud detection report | `fraud-detection.pdf` |
+| Midas | `midas.mp4` |
+| Duolingo for ASL | `duolingo-for-asl.mp4` |
+| AI Chess Bot | `ai-chess-bot.mp4` |
+
+If the file is missing, the live site leaves the button off. `npm run dev` still shows it, with a "Delayed" screen naming the file to add.
+
+### Project links
+
+Each project has its own link, `/projects/<id>`, and the address bar follows whichever ticket is in front. Changing an `id` breaks links people already have. Keep `data/projects.ts` newest first, since `/projects` opens on the first entry.
 
 The flight number and barcode on the stub are decorative. They are derived from each entry's `id`, so they stay the same across rebuilds and change only if you rename an entry.
 
@@ -96,7 +114,7 @@ One thing that is easy to miss: the colours in [`app/opengraph-image.tsx`](app/o
 One typeface, Geist, everywhere. What makes ARRIVALS and DEPARTURES look like airport signage is the uppercase and the wide letter spacing, not a different font. Both live in `app/globals.css`:
 
 - `.board-sign` — the large signage: the home page title, the two page titles, the plane buttons.
-- `.board-label` — the small caps labels: FROM, TO, LOCATION, FLIGHT, STACK, PLACES, PREV and NEXT.
+- `.board-label` — the small caps labels: FROM, TO, LOCATION, FLIGHT, STACK, PASSPORT, PREV and NEXT.
 
 They share a letter spacing value on purpose. Use these classes rather than retyping `uppercase tracking-[...]`, which is what made the lettering look inconsistent before.
 
@@ -129,6 +147,7 @@ Globe size on screen is set where it is used, in [`app/page.tsx`](app/page.tsx):
 | `DEPTH_Y`, `DEPTH_SCALE` | How far each card behind is offset and shrunk |
 | `LIFT_MS`, `LIFT_Y`, `LIFT_TILT` | The rise and tilt of the shuffle |
 | `TUCK_MS` | How long the card takes to settle at the back |
+| `FLIP_MS` | How long the departures board flip gets. It has to cover `STAGGER_MS` in `FlapText.tsx` plus the two `.flap` animations in `globals.css`, or the last letters snap into place |
 
 `MIN_TICKET_HEIGHT` in [`components/Ticket.tsx`](components/Ticket.tsx) is what keeps an Arrivals ticket and a Departures ticket the same size. It is a floor, not a fixed height: if a real entry grows past it, that deck gets taller and the two pages stop matching. Raise the constant to bring them back in line.
 
@@ -162,4 +181,4 @@ To switch the domain over, change the Production Branch in Vercel from `master` 
 
 ## Still open
 
-Design decisions are settled and recorded in `WEBSITE_SPEC.md` section 13: light only, arcs on, hook written. What remains is real content, above all the experience entries in `data/experience.ts`, which are still placeholders.
+Design decisions are settled and recorded in `WEBSITE_SPEC.md` section 13: light only, arcs on, hook written. What remains is the project demo files.
