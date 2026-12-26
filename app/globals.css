@@ -27,6 +27,9 @@
   --border: oklch(0.9 0 0);
   --ring: oklch(0.6 0 0);
 
+  /* Passport stamp ink, the one colour on the place card. */
+  --stamp: oklch(0.42 0.1 260);
+
   --radius: 0.75rem;
 }
 
@@ -42,6 +45,8 @@
 
   --border: oklch(1 0 0 / 12%);
   --ring: oklch(0.7 0 0);
+
+  --stamp: oklch(0.78 0.09 260);
 }
 
 @theme inline {
@@ -53,6 +58,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-stamp: var(--stamp);
 
   --font-sans: var(--font-geist-sans);
 
@@ -153,6 +159,144 @@
     .place-card-enter {
       animation: none;
     }
+  }
+}
+
+/*
+  Passport stamp. The card opens on an empty space, then the stamp comes down
+  from above the page, presses a little too hard and settles. The wait at the
+  start is what makes it read as being stamped rather than already there.
+
+  The tilt sits on transform and the press on the scale property, so the two
+  compose and the stamp lands already tilted.
+*/
+@keyframes stamp-press {
+  0% {
+    opacity: 0;
+    scale: 1.5;
+    animation-timing-function: ease-in;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes stamp-space {
+  to {
+    opacity: 0;
+  }
+}
+
+@layer components {
+  .stamp {
+    transform: rotate(-4deg);
+    animation: stamp-press 600ms 450ms both;
+  }
+
+  /* Gone by the time the stamp lands, 60% of the way through the press. */
+  .stamp-space {
+    animation: stamp-space 200ms 610ms ease-in both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp {
+      animation: none;
+    }
+
+    .stamp-space {
+      display: none;
+    }
+  }
+}
+
+/*
+  The tear-off stub lifting along the perforation. It hinges on the edge it
+  shares with the ticket: the top on small screens, the left from md up.
+
+  Hover only. Closing a demo hands focus back to the button, so lifting on focus
+  left the stub raised after Esc, and a tap would do the same on a phone.
+*/
+@layer components {
+  .ticket-stub {
+    transform-origin: top center;
+    transition: transform 180ms ease-out;
+  }
+
+  .ticket-stub-slot {
+    --stub-lift: perspective(700px) translateY(3px) rotateX(10deg);
+  }
+
+  @media (min-width: 48rem) {
+    .ticket-stub {
+      transform-origin: left center;
+    }
+
+    .ticket-stub-slot {
+      --stub-lift: perspective(700px) translateX(4px) rotateY(-16deg);
+    }
+  }
+
+  @media (hover: hover) {
+    .ticket-stub-slot:hover .ticket-stub {
+      transform: var(--stub-lift);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticket-stub-slot {
+      --stub-lift: none;
+    }
+  }
+}
+
+/*
+  Departures board flip, used by FlapText. Each letter shows a stand-in that
+  folds away, then the real one folds down in its place. With the 220ms stagger
+  the last letter lands at 480ms, which FLIP_MS in TicketDeck has to cover.
+
+  Kerning is off at rest too, because letters in their own boxes cannot kern
+  and the text would otherwise shift as the flip starts and ends.
+*/
+@keyframes flap-out {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes flap-in {
+  from {
+    transform: rotateX(90deg);
+  }
+}
+
+@layer components {
+  .flap-text {
+    font-kerning: none;
+    font-variant-ligatures: none;
+  }
+
+  .flap {
+    position: relative;
+    display: inline-block;
+  }
+
+  .flap::before {
+    content: attr(data-from);
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    animation: flap-out 120ms ease-in var(--flap-delay) both;
+  }
+
+  .flap > span {
+    display: inline-block;
+    animation: flap-in 140ms ease-out calc(var(--flap-delay) + 120ms) both;
   }
 }
 

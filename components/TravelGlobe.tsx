@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { PlaceCard, type Point } from "@/components/PlaceCard";
-import { PlacesList } from "@/components/PlacesList";
+import { Passport } from "@/components/Passport";
 import {
   CobeGlobe,
   type CobeGlobeHandle,
@@ -13,6 +13,7 @@ import {
 import { places } from "@/data/places";
 import { features, globeTheme, site } from "@/data/site";
 import { cn } from "@/lib/utils";
+import { markVisited } from "@/lib/visited";
 
 /*
   Derived once at module level. places is already a stable module level array,
@@ -32,8 +33,8 @@ export function TravelGlobe({ className }: { className?: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /*
     The element that opened the card, so focus can go back where it came from
-    on close. It may be a marker button or a row of the places list, and after
-    a pointer click the browser has already focused it for us.
+    on close. It may be a marker button or the passport control, and after a
+    pointer click the browser has already focused it for us.
   */
   const triggerRef = useRef<HTMLElement | null>(null);
   /*
@@ -85,6 +86,7 @@ export function TravelGlobe({ className }: { className?: string }) {
     triggerRef.current = active instanceof HTMLElement ? active : null;
 
     setSelectedId(id);
+    markVisited(id);
     globeRef.current?.focusOn(place.location);
   }, []);
 
@@ -110,7 +112,7 @@ export function TravelGlobe({ className }: { className?: string }) {
         onMarkerSelect={select}
       />
 
-      <PlacesList onSelect={select} selectedId={selectedId} />
+      <Passport onSelect={select} onOpen={() => setSelectedId(null)} />
 
       {selected ? (
         <PlaceCard

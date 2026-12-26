@@ -6,6 +6,7 @@ import { motion, useDragControls, useMotionValue } from "motion/react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
+import { PassportStamp } from "@/components/PassportStamp";
 import type { Place } from "@/data/places";
 import { cn } from "@/lib/utils";
 
@@ -35,8 +36,9 @@ const subscribeToFloating = (onChange: () => void) => {
 const neverChanges = () => () => {};
 
 /**
- * Place detail. A bottom sheet on narrow screens, and on wide ones a panel
- * parked in the top right corner that the reader can drag anywhere.
+ * Place detail, as a passport stamp with the photo and note under it. A bottom
+ * sheet on narrow screens, and on wide ones a panel parked in the top right
+ * corner that the reader can drag anywhere.
  *
  * It used to sit over the globe, because it rendered inside the globe's own
  * box and there is no position in that box that is not on top of the globe.
@@ -58,7 +60,6 @@ export function PlaceCard({
 }: PlaceCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const headingId = `place-card-${place.id}`;
   const dragControls = useDragControls();
 
   const mounted = useSyncExternalStore(neverChanges, () => true, () => false);
@@ -107,9 +108,9 @@ export function PlaceCard({
       const target = event.target as Element | null;
       if (!target) return;
       if (cardRef.current?.contains(target)) return;
-      // Clicking a different marker or list entry switches places rather than
-      // just dismissing, so those are not treated as an outside click.
-      if (target.closest("[data-globe-marker], [data-places-control]")) return;
+      // Clicking a different marker switches places rather than just
+      // dismissing, so those are not treated as an outside click.
+      if (target.closest("[data-globe-marker]")) return;
       onClose();
     };
 
@@ -133,13 +134,12 @@ export function PlaceCard({
     */
     <div
       ref={frameRef}
-      aria-hidden={false}
       className="pointer-events-none fixed inset-0 z-50"
     >
       <motion.div
         ref={cardRef}
         role="dialog"
-        aria-labelledby={headingId}
+        aria-label={place.name}
         tabIndex={-1}
         style={{ x, y }}
         /*
@@ -168,11 +168,12 @@ export function PlaceCard({
           !floating && "place-card-enter",
           // Bottom sheet under lg. A floating panel on a phone is worse than
           // a sheet, and it would fight the page for the drag gesture.
-          "inset-x-0 bottom-0 rounded-t-xl border-t p-4",
+          // The height cap matters on a phone held sideways.
+          "inset-x-0 bottom-0 max-h-[85dvh] overflow-x-hidden overflow-y-auto rounded-t-xl border-t p-4",
           // Floating panel at lg and up, parked top right. lg rather than md
           // because at 768 a 288px panel in the corner still clips the globe,
           // which is the thing being fixed.
-          "lg:inset-x-auto lg:bottom-auto lg:right-4 lg:top-4 lg:w-72 lg:rounded-xl lg:border",
+          "lg:inset-x-auto lg:bottom-auto lg:right-4 lg:top-4 lg:w-64 lg:rounded-xl lg:border",
           className,
         )}
       >
@@ -183,39 +184,55 @@ export function PlaceCard({
             dragControls.start(event);
           }}
           className={cn(
-            "flex items-start justify-between gap-3",
+            "flex items-center justify-between gap-3",
             floating && "cursor-grab active:cursor-grabbing",
           )}
         >
-          <div className="min-w-0">
-            <h2 id={headingId} className="truncate text-sm font-medium">
-              {place.name}
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">{place.date}</p>
-          </div>
+          <p className="board-label">Passport</p>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${place.name}`}
-            className="-m-2 shrink-0 rounded-sm p-2 text-muted-foreground transition-colors hover:text-foreground"
+            className="-m-2 shrink-0 rounded-sm p-3 text-muted-foreground transition-colors hover:text-foreground"
           >
             <X aria-hidden className="size-4" />
           </button>
         </div>
 
-        {place.image ? (
-          <div className="relative mt-3 aspect-[3/2] w-full overflow-hidden rounded-md bg-muted">
-            <Image
-              src={place.image}
-              alt={place.imageAlt ?? ""}
-              fill
-              sizes="(max-width: 1024px) 100vw, 18rem"
-              className="object-cover"
+        {/* Side by side in the sheet, where stacking them would fill a phone. */}
+        <div
+          className={cn(
+            "mt-3 grid items-center gap-4 lg:grid-cols-1",
+            place.image && "grid-cols-2",
+          )}
+        >
+          {/*
+            Keyed so the stamp lands again when switching straight to another
+            pin. It starts out as an empty space, and sits above the photo so
+            the press is not hidden behind it.
+          */}
+          <div key={place.id} className="relative z-10 mx-auto w-full max-w-48">
+            <span
+              aria-hidden
+              className="stamp-space absolute inset-0 rounded-lg border border-dashed border-ring"
             />
+            <PassportStamp place={place} className="stamp" />
           </div>
-        ) : null}
 
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          {place.image ? (
+            <div className="relative aspect-[3/2] w-full overflow-hidden rounded-md bg-muted">
+              <Image
+                src={place.image}
+                alt={place.imageAlt ?? ""}
+                fill
+                sizes="(max-width: 1023px) 50vw, 14rem"
+                className="object-cover"
+              />
+            </div>
+          ) : null}
+        </div>
+
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           {place.note}
         </p>
       </motion.div>

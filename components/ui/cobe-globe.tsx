@@ -66,6 +66,13 @@ const DRAG_THRESHOLD = 5; // px of travel before a pointer gesture counts as a d
 const FOCUS_DURATION = 700; // ms
 const DEFAULT_MARKER_SIZE = 0.055;
 const MAP_SAMPLES = 16000;
+/*
+  Phones report 3 and up, which more than doubles the pixels drawn every frame
+  over 2 for a difference nobody can see on a field of dots.
+*/
+const MAX_PIXEL_RATIO = 2;
+
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
 
 let webglProbe: boolean | null = null;
 
@@ -271,7 +278,7 @@ export function CobeGlobe({
 
     if (!webglSupported) return;
 
-    const devicePixelRatio = window.devicePixelRatio || 1;
+    const devicePixelRatio = pixelRatio();
     let width = Math.max(1, root.clientWidth);
     let height = Math.max(1, root.clientHeight);
 
@@ -360,7 +367,7 @@ export function CobeGlobe({
       const current = themeRef.current;
       // Undo cobe's fixed ratio and reapply the live one, so the backing store
       // stays at CSS size times the real DPR.
-      const dprScale = (window.devicePixelRatio || 1) / devicePixelRatio;
+      const dprScale = pixelRatio() / devicePixelRatio;
       globe.update({
         phi: state.phi,
         theta: state.theta,
