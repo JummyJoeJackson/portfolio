@@ -1,35 +1,33 @@
 import type { ReactNode } from "react";
+import { FileText, Plane, Play } from "lucide-react";
 
+import { FlapText } from "@/components/FlapText";
 import { cn } from "@/lib/utils";
 
 /*
   Boarding pass chrome shared by both subpages.
 
-  The notches are drawn as background filled circles with their own arc, half
-  clipped away by the card. They need that arc: --card and --background differ
-  by about a percent of lightness, so an unoutlined punch is invisible. Since
-  overflow clips to the padding box the card outline stays unbroken behind
-  them, which reads as a scalloped notch rather than a torn edge, and is the
-  closest a bordered card gets without hand drawing the silhouette.
+  The body and the stub are two separate pieces that meet at the perforation,
+  so the stub can lift without being clipped by the card. Each piece clips its
+  own half of the notches, which are background filled circles centred on the
+  seam. They carry an outline because --card and --background differ by about
+  a percent of lightness, so an unoutlined punch is invisible.
 
   No shadow, since section 8 reserves the one soft shadow on the site for the
   place card.
 */
+const NOTCH = "absolute size-4 rounded-full border border-border bg-background";
 
 /*
   Minimum size for a ticket, so one is the same object on Arrivals and
-  Departures even though an experience carries bullets and a project does not.
-
-  It sits on the ticket rather than on the deck because a min-height on the
-  deck only guarantees the deck area, not the card inside it. Two values
-  because the stub sits beside the body at md and below it under that, which
+  Departures. Two values because the stub sits below the body under md, which
   makes a narrow ticket a good deal taller.
 
-  Measured against the tallest placeholder entry, roughly 202px at desktop and
-  306px at mobile. Raise these if a real entry outgrows them: that deck grows
-  past the floor and the two pages stop matching.
+  It is a floor. An entry that outgrows it makes its whole deck taller, since
+  the deck gives every ticket the height of the tallest, and the two pages stop
+  matching each other. Raise these if that happens.
 */
-const MIN_TICKET_HEIGHT = "min-h-[20rem] md:min-h-[15rem]";
+const MIN_TICKET_HEIGHT = "min-h-[30rem] md:min-h-[21rem]";
 
 /**
  * Stable pseudo-random seed from an entry id, so SSR and the client agree.
@@ -52,7 +50,7 @@ function seedFrom(value: string): number {
 }
 
 /** Decorative flight number, derived from the id so it never changes. */
-function flightCode(id: string): string {
+export function flightCode(id: string): string {
   return `DG ${(seedFrom(id) % 900) + 100}`;
 }
 
@@ -68,7 +66,7 @@ function barcodeBars(id: string, count: number): number[] {
 
 function Barcode({ id, className }: { id: string; className?: string }) {
   return (
-    <span className={cn("flex items-stretch gap-px", className)}>
+    <span aria-hidden className={cn("flex items-stretch gap-px", className)}>
       {barcodeBars(id, 24).map((width, index) => (
         <span
           key={index}
@@ -100,61 +98,124 @@ export function TicketField({
   );
 }
 
+/**
+ * The FROM, TO and LOCATION row.
+ *
+ * The date columns are a fixed width and Location always drops to its own row
+ * on small screens, so the values sit in the same place on every ticket. Left
+ * to wrap on its own, it moved with the length of each date.
+ *
+ * Something that started and finished in one month has no `end`, and shows a
+ * single date.
+ */
+export function TicketRoute({
+  start,
+  end,
+  location,
+}: {
+  start: string;
+  end?: string;
+  location?: string;
+}) {
+  return (
+    <div className="mt-4 flex flex-col gap-x-6 gap-y-3 md:flex-row">
+      <div className="flex items-end gap-3">
+        <TicketField label={end ? "From" : "Date"} className="w-[4.5rem] shrink-0">
+          <span className="whitespace-nowrap tabular-nums">
+            <FlapText>{start}</FlapText>
+          </span>
+        </TicketField>
+        {end ? (
+          <>
+            <Plane
+              aria-hidden
+              className="mb-1 size-3.5 shrink-0 text-muted-foreground"
+            />
+            <TicketField label="To" className="w-[4.5rem] shrink-0">
+              <span className="whitespace-nowrap tabular-nums">
+                <FlapText>{end}</FlapText>
+              </span>
+            </TicketField>
+          </>
+        ) : null}
+      </div>
+
+      {location ? <TicketField label="Location">{location}</TicketField> : null}
+    </div>
+  );
+}
+
+export type TicketAction = {
+  kind: "video" | "pdf";
+  /** Names the project for screen readers, after the visible label. */
+  title: string;
+  onOpen: () => void;
+};
+
 export function Ticket({
   id,
   children,
-  className,
+  action,
 }: {
   /** Entry id, used for the decorative code and barcode. */
   id: string;
   children: ReactNode;
-  className?: string;
+  /** Puts a demo button on the stub, and lets the stub lift. */
+  action?: TicketAction;
 }) {
+  const Icon = action?.kind === "pdf" ? FileText : Play;
+
   return (
-    <div
-      className={cn(
-        "relative flex flex-col overflow-hidden rounded-lg border border-border bg-card md:flex-row",
-        MIN_TICKET_HEIGHT,
-        className,
-      )}
-    >
+    <div className={cn("flex flex-col md:flex-row", MIN_TICKET_HEIGHT)}>
       {/*
-        Centred rather than top aligned, because the deck stretches every card
-        to a shared height and the contents would otherwise sit against the
-        top edge of a half empty ticket.
+        Top aligned, so the padding above the heading is identical on every
+        ticket however much text follows it.
       */}
-      <div className="flex min-w-0 flex-1 flex-col justify-center p-4 md:p-5">
+      <div className="relative min-w-0 flex-1 overflow-hidden rounded-t-lg border border-b-0 border-border bg-card p-4 md:rounded-l-lg md:rounded-tr-none md:border-b md:border-r-0 md:p-5">
+        <span
+          aria-hidden
+          className={cn(NOTCH, "-bottom-2 -left-2 md:-right-2 md:-top-2 md:bottom-auto md:left-auto")}
+        />
+        <span aria-hidden className={cn(NOTCH, "-bottom-2 -right-2")} />
         {children}
       </div>
 
       {/*
-        The stub. Everything in it is decorative and fabricated, so it is
-        hidden from assistive technology rather than read out as if it meant
-        something.
+        The slot is the hover target and never moves; only the paper inside it
+        does. Otherwise the stub could lift out from under the cursor and
+        flicker.
       */}
-      <div
-        aria-hidden
-        className="relative flex shrink-0 items-center justify-between gap-3 border-t border-dashed border-border px-4 py-3 md:w-28 md:flex-col md:items-start md:justify-center md:border-l md:border-t-0 md:px-4 md:py-5"
-      >
-        {/*
-          Notches, centred on the seam where it meets the card edge, with the
-          outer half clipped by the card. The first sits at the same corner of
-          the stub in both directions; the second moves from the far end of a
-          horizontal seam to the far end of a vertical one.
-        */}
-        <span className="absolute -left-2 -top-2 size-4 rounded-full border border-border bg-background" />
-        <span className="absolute -right-2 -top-2 size-4 rounded-full border border-border bg-background md:bottom-[-0.5rem] md:left-[-0.5rem] md:right-auto md:top-auto" />
+      <div className={cn("shrink-0 md:w-36", action && "ticket-stub-slot group/stub")}>
+        <div className="ticket-stub relative flex h-full items-center justify-between gap-3 overflow-hidden rounded-b-lg border border-border bg-card px-4 py-3 [border-top-style:dashed] md:flex-col md:items-stretch md:justify-center md:rounded-bl-none md:rounded-r-lg md:py-5 md:[border-left-style:dashed] md:[border-top-style:solid]">
+          <span aria-hidden className={cn(NOTCH, "-left-2 -top-2")} />
+          <span
+            aria-hidden
+            className={cn(NOTCH, "-right-2 -top-2 md:-bottom-2 md:-left-2 md:right-auto md:top-auto")}
+          />
 
-        <div>
-          <p className="board-label">
-            Flight
-          </p>
-          <p className="mt-0.5 text-sm tabular-nums tracking-wider">
-            {flightCode(id)}
-          </p>
+          {/* Decorative and fabricated, so kept from assistive technology. */}
+          <div aria-hidden>
+            <p className="board-label">Flight</p>
+            <p className="mt-0.5 text-sm tabular-nums tracking-wider">
+              {flightCode(id)}
+            </p>
+          </div>
+
+          <Barcode id={id} className={cn("h-6 md:h-8", action && "max-md:hidden")} />
+
+          {action ? (
+            /* The ::after makes the whole stub clickable, not just the button. */
+            <button
+              type="button"
+              onClick={action.onOpen}
+              className="flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-border px-3 text-xs font-medium transition-colors after:absolute after:inset-0 group-hover/stub:border-foreground group-hover/stub:bg-foreground group-hover/stub:text-background md:px-2"
+            >
+              <Icon aria-hidden className="size-3 shrink-0" />
+              {action.kind === "pdf" ? "Read report" : "Watch demo"}
+              <span className="sr-only">: {action.title}</span>
+            </button>
+          ) : null}
         </div>
-
-        <Barcode id={id} className="h-6 md:mt-3 md:h-8 md:w-full" />
       </div>
     </div>
   );

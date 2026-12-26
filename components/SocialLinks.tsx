@@ -44,7 +44,7 @@ export function SocialLinks({ className }: { className?: string }) {
               {...(link.newTab
                 ? { target: "_blank", rel: "noopener noreferrer" }
                 : {})}
-              className="rounded-sm transition-colors hover:text-foreground"
+              className="rounded-sm py-1 transition-colors hover:text-foreground"
             >
               {link.label}
             </a>
@@ -71,7 +71,7 @@ export function SocialLinks({ className }: { className?: string }) {
             <a
               href={webring.prev}
               aria-label="Previous site in the math webring"
-              className="rounded-sm px-1 transition-colors hover:text-foreground"
+              className="rounded-sm px-2 py-1 transition-colors hover:text-foreground"
             >
               <span aria-hidden>&larr;</span>
             </a>
@@ -80,7 +80,7 @@ export function SocialLinks({ className }: { className?: string }) {
               href={webring.ring}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center rounded-sm"
+              className="inline-flex items-center rounded-sm p-1"
             >
               {/*
                 A plain img, not next/image: this is a third party SVG, and
@@ -101,7 +101,7 @@ export function SocialLinks({ className }: { className?: string }) {
             <a
               href={webring.next}
               aria-label="Next site in the math webring"
-              className="rounded-sm px-1 transition-colors hover:text-foreground"
+              className="rounded-sm px-2 py-1 transition-colors hover:text-foreground"
             >
               <span aria-hidden>&rarr;</span>
             </a>

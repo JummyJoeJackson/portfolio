@@ -5,15 +5,14 @@ import {
   Children,
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   useSyncExternalStore,
-  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
 
+import { FlipContext } from "@/components/FlapText";
 import { cn } from "@/lib/utils";
 
 /** Cards drawn behind the active one. Deeper ones stay mounted but invisible. */
@@ -73,9 +72,15 @@ const ADVANCE_VELOCITY = 500;
   rises and below it while it drops, and z-index cannot be animated through.
   Swapping it at the turn is invisible, since the card is clear of the others
   at that moment.
+
+  The incoming ticket starts flipping its name and dates at the turn. That
+  outlasts the tuck, so it runs on its own timer and the next ticket can be
+  dealt before it is done. FLIP_MS has to cover the stagger in FlapText plus the
+  two halves of the turn in globals.css (220 + 120 + 140).
 */
-const LIFT_MS = 190;
-const TUCK_MS = 280;
+const LIFT_MS = 160;
+const TUCK_MS = 290;
+const FLIP_MS = 490;
 const LIFT_Y = 72;
 const LIFT_TILT = 7; // degrees
 
@@ -106,19 +111,27 @@ const NO_JS_FALLBACK = `<style>
 
 export function TicketDeck({
   label,
+  names,
+  initialIndex = 0,
+  onIndexChange,
   children,
   className,
 }: {
   /** Names the deck for screen readers, e.g. "Experience tickets". */
   label: string;
+  /** One per ticket, in order, announced as each comes forward. */
+  names: string[];
+  initialIndex?: number;
+  onIndexChange?: (index: number) => void;
   children: ReactNode;
   className?: string;
 }) {
   const cards = Children.toArray(children);
   const total = cards.length;
 
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(initialIndex);
   const [shuffle, setShuffle] = useState<Shuffle | null>(null);
+  const [flipping, setFlipping] = useState(false);
   const reduced = useReducedMotion();
   const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
   const drag = DRAG_PRESETS[
@@ -126,19 +139,31 @@ export function TicketDeck({
   ];
   const dragged = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const statusId = useId();
+  const flipTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const deckRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const pending = timers.current;
     return () => {
       for (const id of pending) clearTimeout(id);
+      clearTimeout(flipTimer.current);
     };
   }, []);
 
   const go = useCallback(
     (delta: 1 | -1, dir: -1 | 1) => {
       if (shuffle !== null || total < 2) return; // mid shuffle
-      const advance = () => setIndex((value) => (value + delta + total) % total);
+      const next = (index + delta + total) % total;
+      const advance = () => {
+        // The outgoing card is about to go inert, which would drop focus back
+        // to the top of the page if it was on something inside it.
+        const deck = deckRef.current;
+        if (deck?.contains(document.activeElement)) {
+          deck.focus({ preventScroll: true });
+        }
+        setIndex(next);
+        onIndexChange?.(next);
+      };
 
       // Reduced motion cuts straight to the next card, no lift and no tilt.
       if (reduced) {
@@ -153,25 +178,37 @@ export function TicketDeck({
           // Reorder underneath the raised card, then let it drop into the back.
           advance();
           setShuffle({ position, dir, phase: "tuck" });
+          setFlipping(true);
+          clearTimeout(flipTimer.current);
+          flipTimer.current = setTimeout(() => setFlipping(false), FLIP_MS);
           timers.current.push(setTimeout(() => setShuffle(null), TUCK_MS));
         }, LIFT_MS),
       );
     },
-    [index, reduced, shuffle, total],
+    [index, onIndexChange, reduced, shuffle, total],
   );
 
-  const onKeyDown = useCallback(
-    (event: ReactKeyboardEvent<HTMLDivElement>) => {
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        go(1, -1);
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        go(-1, 1);
-      }
-    },
-    [go],
-  );
+  /*
+    Listens on the window so the arrow keys work as soon as the page opens,
+    without having to focus the deck first. Combinations are left alone, since
+    Alt and Left is the browser's own back shortcut, and so is anything typed
+    into a field or an open demo, where the arrows seek the video.
+  */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      if (event.defaultPrevented) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if ((event.target as Element | null)?.closest?.("input, textarea, select")) return;
+      if (document.querySelector("dialog[open]")) return;
+
+      event.preventDefault();
+      if (event.key === "ArrowRight") go(1, -1);
+      else go(-1, 1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [go]);
 
   /** A drag that ends over a link must not also follow it. */
   const swallowDragClick = useCallback((event: ReactMouseEvent) => {
@@ -196,21 +233,18 @@ export function TicketDeck({
           takes the height of the tallest one on its own. No measuring, and no
           jump as shorter cards come forward.
 
-          Cards stretch to fill the cell rather than keeping their own
-          heights, so a short card matches a tall one within a deck. Ticket
-          carries the minimum height that matches the two pages to each other,
-          and centres its own contents so stretching does not leave text
-          against the top edge.
+          Every wrapper is a grid as well, which passes the stretched height
+          on to the ticket inside it. Without that only the wrapper grew, and
+          the tickets themselves were all different heights.
 
           The padding leaves room for the offset of the cards behind, which
           transforms do not reserve.
         */}
         <div
+          ref={deckRef}
           data-deck
-          tabIndex={mounted ? 0 : undefined}
-          onKeyDown={onKeyDown}
-          aria-describedby={statusId}
-          className="grid rounded-lg pb-6 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 [&>*]:col-start-1 [&>*]:row-start-1"
+          tabIndex={-1}
+          className="grid grid-cols-[minmax(0,1fr)] rounded-lg pb-6 outline-none focus-visible:outline-none [&>*]:col-start-1 [&>*]:row-start-1"
         >
           {cards.map((card, position) => {
             const depth = (position - index + total) % total;
@@ -280,11 +314,14 @@ export function TicketDeck({
                 }}
                 onClickCapture={swallowDragClick}
                 className={cn(
+                  "grid grid-cols-[minmax(0,1fr)]",
                   isActive && total > 1 && "cursor-grab active:cursor-grabbing",
                   mounted && !isActive && "pointer-events-none",
                 )}
               >
-                {card}
+                <FlipContext value={isActive && flipping}>
+                  {card}
+                </FlipContext>
               </motion.div>
             );
           })}
@@ -293,12 +330,12 @@ export function TicketDeck({
         {total > 1 ? (
           <div
             data-deck-controls
-            className="mt-4 flex items-center justify-between"
+            className="mt-2 flex items-center justify-between"
           >
             <button
               type="button"
               onClick={() => go(-1, 1)}
-              className="board-label rounded-sm px-2 py-1 transition-colors hover:text-foreground"
+              className="board-label min-h-11 rounded-sm px-3 transition-colors hover:text-foreground"
             >
               Prev
             </button>
@@ -310,14 +347,14 @@ export function TicketDeck({
               Spoken position. Separate from the visible counter so the reading
               is a sentence rather than two numbers and a slash.
             */}
-            <p id={statusId} aria-live="polite" className="sr-only">
-              {`Ticket ${index + 1} of ${total}`}
+            <p aria-live="polite" className="sr-only">
+              {`${names[index]}, ticket ${index + 1} of ${total}`}
             </p>
 
             <button
               type="button"
               onClick={() => go(1, -1)}
-              className="board-label rounded-sm px-2 py-1 transition-colors hover:text-foreground"
+              className="board-label min-h-11 rounded-sm px-3 transition-colors hover:text-foreground"
             >
               Next
             </button>

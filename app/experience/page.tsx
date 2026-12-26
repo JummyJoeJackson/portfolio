@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Plane, PlaneLanding } from "lucide-react";
+import { ArrowUpRight, PlaneLanding } from "lucide-react";
 
+import { FlapText } from "@/components/FlapText";
 import { PageShell } from "@/components/PageShell";
-import { Ticket, TicketField } from "@/components/Ticket";
+import { Ticket, TicketRoute } from "@/components/Ticket";
 import { TicketDeck } from "@/components/TicketDeck";
 import { experience } from "@/data/experience";
 
@@ -21,7 +22,10 @@ export default function ExperiencePage() {
         dates. All tickets share a width and a field row, so the values still
         line up down the page.
       */}
-      <TicketDeck label="Experience tickets">
+      <TicketDeck
+        label="Experience tickets"
+        names={experience.map((entry) => entry.company)}
+      >
         {experience.map((entry) => (
           <Ticket key={entry.id} id={entry.id}>
               <h2 className="text-sm font-medium">
@@ -30,32 +34,27 @@ export default function ExperiencePage() {
                     href={entry.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-sm hover:underline hover:decoration-1 hover:underline-offset-4"
+                    draggable={false}
+                    className="group/link rounded-sm hover:underline hover:decoration-1 hover:underline-offset-4"
                   >
-                    {entry.company}
+                    <FlapText>{entry.company}</FlapText>
+                    {/* Marks it as a link without relying on hover. */}
+                    <ArrowUpRight
+                      aria-hidden
+                      className="ml-0.5 inline size-3.5 text-muted-foreground transition-colors group-hover/link:text-foreground"
+                    />
                   </a>
                 ) : (
-                  entry.company
+                  <FlapText>{entry.company}</FlapText>
                 )}
               </h2>
               <p className="text-sm text-muted-foreground">{entry.role}</p>
 
-              <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
-                <div className="flex items-end gap-3">
-                  <TicketField label="From">
-                    <span className="tabular-nums">{entry.start}</span>
-                  </TicketField>
-                  <Plane
-                    aria-hidden
-                    className="mb-1 size-3.5 shrink-0 text-muted-foreground"
-                  />
-                  <TicketField label="To">
-                    <span className="tabular-nums">{entry.end}</span>
-                  </TicketField>
-                </div>
-
-                <TicketField label="Location">{entry.location}</TicketField>
-              </div>
+              <TicketRoute
+                start={entry.start}
+                end={entry.end}
+                location={entry.location}
+              />
 
               <ul className="mt-4 space-y-1.5">
                 {entry.bullets.map((bullet) => (

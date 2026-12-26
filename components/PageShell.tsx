@@ -45,7 +45,7 @@ export function PageShell({ title, subtitle, icon: Icon, children }: PageShellPr
         <div>
           <Link
             href="/"
-            className="group inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="group -my-3 inline-flex items-center gap-1.5 rounded-sm py-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft
               aria-hidden
