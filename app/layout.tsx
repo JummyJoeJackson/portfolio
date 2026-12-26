@@ -28,18 +28,15 @@ export const metadata: Metadata = {
     template: `%s · ${site.name}`,
   },
   description: site.hook,
-  openGraph: {
-    type: "website",
-    siteName: site.name,
-    title: site.name,
-    description: site.hook,
-    url: siteUrl,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: site.name,
-    description: site.hook,
-  },
+  // Relative, so every page names itself as the one to index and share.
+  alternates: { canonical: "./" },
+  /*
+    Title, description and url are left out on purpose. Next fills the first
+    two from each page, and a fixed url here made every shared link, whichever
+    page it was for, point back at the home page.
+  */
+  openGraph: { type: "website", siteName: site.name },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
