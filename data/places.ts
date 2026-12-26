@@ -36,14 +36,7 @@ export type Place = {
   imageAlt?: string;
 };
 
-/**
- * PLACEHOLDER DATA. Replace with real trips and photos in public/places/.
- *
- * The images are neutral generated stand-ins, not real photographs, so the
- * card's photo path is exercised before the real ones arrive. Overwrite the
- * files in public/places/ and the entries pick them up.
- * Defined at module level so the reference stays stable across renders.
- */
+/** Defined at module level so the reference stays stable across renders. */
 export const places: Place[] = [
   {
     id: "toronto",
@@ -52,7 +45,7 @@ export const places: Place[] = [
     location: [43.6532, -79.3832],
     date: "All my life",
     note: "Home.",
-    image: "/places/toronto.png",
+    image: "/places/toronto.webp",
   },
   {
     id: "vancouver",
@@ -61,7 +54,7 @@ export const places: Place[] = [
     location: [49.2827, -123.1207],
     date: "June 2024",
     note: "Short stopover on the way to Japan.",
-    image: "/places/vancouver.png",
+    image: "/places/vancouver.webp",
   },
   {
     id: "los-angeles",
@@ -70,7 +63,7 @@ export const places: Place[] = [
     location: [34.0522, -118.2437],
     date: "July 2019",
     note: "Roadtrip down the California coast.",
-    image: "/places/los-angeles.png",
+    image: "/places/los-angeles.webp",
   },
   {
     id: "tokyo",
@@ -79,7 +72,7 @@ export const places: Place[] = [
     location: [35.6762, 139.6503],
     date: "July 2024",
     note: "From the bustling streets of Shibuya to the peaceful temples of Asakusa, Tokyo was an unforgettable blend of tradition and futurism.",
-    image: "/places/tokyo.png",
+    image: "/places/tokyo.webp",
   },
   {
     id: "paris",
@@ -88,7 +81,7 @@ export const places: Place[] = [
     location: [48.8566, 2.3522],
     date: "August 2025",
     note: "A trip with family to celebrate a birthday. Caught the Eiffel Tower sparkle show and ate my weight in croissants.",
-    image: "/places/paris.png",
+    image: "/places/paris.webp",
   },
   {
     id: "mexico-city",
@@ -97,7 +90,7 @@ export const places: Place[] = [
     location: [19.4326, -99.1332],
     date: "December 2025",
     note: "New Year's trip visiting family.",
-    image: "/places/mexico-city.png",
+    image: "/places/mexico-city.webp",
   },
   {
     id: "rome",
@@ -106,7 +99,7 @@ export const places: Place[] = [
     location: [41.9028, 12.4964],
     date: "March 2024",
     note: "School trip. Bought the best bread of my life for 1 cent.",
-    image: "/places/rome.png",
+    image: "/places/rome.webp",
   },
   {
     id: "barcelona",
@@ -115,7 +108,7 @@ export const places: Place[] = [
     location: [41.3851, 2.1734],
     date: "March 2023",
     note: "School trip. Spent the sunny days walking around the city.",
-    image: "/places/barcelona.png",
+    image: "/places/barcelona.webp",
   },
   {
     id: "edinburgh",
@@ -124,7 +117,7 @@ export const places: Place[] = [
     location: [55.9533, -3.1883],
     date: "August 2025",
     note: "A short trip to the UK with family.",
-    image: "/places/edinburgh.png",
+    image: "/places/edinburgh.webp",
   },
 ];
 
